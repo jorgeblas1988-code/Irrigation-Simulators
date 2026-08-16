@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hunter ACC2 Simulator – Realistic Facepack</title>
+<style>
+  :root {
+    --face: #2a6f8f;
+    --face-dark: #1e5a75;
+    --face-light: #3a8fb0;
+    --screen-bg: #e8eef2;
+    --screen-text: #1a2a35;
+    --accent: #1a6b8a;
+    --soft-bg: #1a3a4a;
+    --green: #2d8a4e;
+    --orange: #d4890a;
+    --red: #c0392b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #2c3035;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 8px;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  h1 { font-size: 0.95rem; color: #8ab4c8; margin-bottom: 2px; font-weight: 600; }
+  .subtitle { font-size: 0.68rem; color: #6a8a9a; margin-bottom: 10px; text-align: center; }
+
+  /* ===== FACEPACK ===== */
+  .facepack {
+    background: linear-gradient(165deg, #3a8fb0 0%, #2a6f8f 40%, #1e5a75 100%);
+    border-radius: 18px;
+    padding: 14px 12px 18px 14px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow:
+      0 0 0 3px #1a4a5e,
+      0 12px 40px rgba(0,0,0,0.55),
+      inset 0 1px 0 rgba(255,255,255,0.15);
+    position: relative;
+  }
+  .facepack::before {
+    content: 'ACC2';
+    position: absolute;
+    top: 8px;
+    left: 16px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 1px;
+  }
+  .hunter-logo {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.9);
+    letter-spacing: 1px;
+    font-family: Georgia, serif;
+  }
+
+  /* Screen + physical soft keys row */
+  .screen-row {
+    display: flex;
+    align-items: stretch;
+    margin-top: 18px;
+    gap: 8px;
+  }
+  .screen-bezel {
+    background: #0d1a22;
+    border-radius: 12px;
+    padding: 5px;
+    flex: 1;
+    box-shadow: inset 0 0 8px rgba(0,0,0,0.6);
+    min-width: 0;
+  }
+  .screen {
+    background: var(--screen-bg);
+    border-radius: 8px;
+    min-height: 210px;
+    max-height: 260px;
+    overflow: hidden; /* keep soft labels inside LCD */
+    position: relative;
+    color: var(--screen-text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+
+  /* Soft key labels drawn on the right edge of the LCD (fully inside the white area) */
+  .soft-col {
+    position: absolute;
+    right: 4px;
+    top: 8px;
+    bottom: 28px;
+    width: 68px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    padding: 0;
+    pointer-events: none; /* labels are visual only; buttons handle clicks */
+    z-index: 2;
+  }
+  .soft-label {
+    font-size: 0.55rem;
+    font-weight: 600;
+    color: #2a5a70;
+    text-align: right;
+    padding-right: 2px;
+    line-height: 1.15;
+    min-height: 34px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .soft-label .ico { font-size: 0.72rem; margin-bottom: 1px; }
+
+  /* Content area (left of soft-key labels) — leave room so text never sits under labels */
+  .screen-body {
+    padding: 8px 78px 26px 10px;
+    min-height: 180px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Physical black soft-key buttons (outside the LCD, to the right) */
+  .phys-softs {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    padding: 10px 0;
+    width: 34px;
+    flex-shrink: 0;
+  }
+  .phys-soft {
+    width: 30px;
+    height: 38px;
+    background: linear-gradient(180deg, #2a2e32 0%, #1a1e22 100%);
+    border-radius: 4px;
+    border: 1px solid #0d1014;
+    box-shadow:
+      0 2px 4px rgba(0,0,0,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.08);
+    cursor: pointer;
+    transition: transform 0.08s, background 0.08s;
+  }
+  .phys-soft:active {
+    transform: scale(0.94);
+    background: #0d1014;
+  }
+
+  /* Home specific */
+  .home-auto {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .auto-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 3px solid #1a6b8a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    color: #1a6b8a;
+    flex-shrink: 0;
+  }
+  .auto-text {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1a3a4a;
+    letter-spacing: 1px;
+  }
+  .next-start {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: #3a5a6a;
+    line-height: 1.35;
+  }
+  .home-bottom {
+    position: absolute;
+    bottom: 4px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.58rem;
+    color: #5a7a8a;
+  }
+  .home-icons { display: flex; gap: 6px; align-items: center; }
+  .home-icons span { font-size: 0.7rem; }
+
+  /* Menu layout: icon left + list right */
+  .menu-layout {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .menu-icon-side {
+    width: 56px;
+    flex-shrink: 0;
+    text-align: center;
+    padding-top: 4px;
+  }
+  .menu-icon-side .big-ico {
+    font-size: 1.8rem;
+    color: #1a6b8a;
+    line-height: 1;
+  }
+  .menu-icon-side .cat-name {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #1a3a4a;
+    margin-top: 4px;
+    line-height: 1.1;
+  }
+  .menu-list-side {
+    flex: 1;
+    list-style: none;
+    font-size: 0.72rem;
+  }
+  .menu-list-side li {
+    padding: 3px 0 3px 4px;
+    border-radius: 3px;
+    color: #2a4a5a;
+  }
+  .menu-list-side li.selected {
+    background: #1a6b8a;
+    color: #fff;
+    font-weight: 600;
+  }
+  .menu-list-side li .check {
+    color: #2d8a4e;
+    margin-right: 3px;
+  }
+  .menu-list-side li.selected .check { color: #a0e0b0; }
+
+  /* Field rows for edit screens */
+  .field-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 6px;
+    margin-bottom: 2px;
+    border-radius: 3px;
+    font-size: 0.72rem;
+  }
+  .field-row.selected {
+    background: #1a6b8a;
+    color: #fff;
+  }
+  .field-row.selected .fl { color: #c0e0f0; }
+  .fl { color: #5a7a8a; }
+  .fv { font-weight: 600; }
+  .edit-mode .fv {
+    background: #f0c040;
+    color: #1a2a35;
+    padding: 0 4px;
+    border-radius: 2px;
+  }
+  .info {
+    font-size: 0.65rem;
+    color: #5a7a8a;
+    margin: 4px 0;
+    line-height: 1.3;
+  }
+  .running-item {
+    background: #d8eed8;
+    border-left: 3px solid var(--green);
+    padding: 2px 6px;
+    margin-bottom: 2px;
+    font-size: 0.68rem;
+    border-radius: 0 3px 3px 0;
+  }
+  .alarm-item {
+    background: #f8d8d8;
+    border-left: 3px solid var(--red);
+    padding: 2px 6px;
+    margin-bottom: 2px;
+    font-size: 0.68rem;
+  }
+  .progress-bar {
+    position: absolute;
+    bottom: 22px;
+    left: 10px;
+    right: 86px;
+    height: 3px;
+    background: #c0d0d8;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #1a6b8a;
+    width: 30%;
+  }
+  .screen-footer {
+    position: absolute;
+    bottom: 3px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.55rem;
+    color: #6a8a9a;
+  }
+
+  /* Controls under screen */
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding: 0 4px;
+  }
+  .ctrl-btn {
+    width: 44px;
+    height: 36px;
+    background: #1a3a4a;
+    border: 2px solid #0d2530;
+    border-radius: 8px;
+    color: #8ab4c8;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+  .ctrl-btn:active { transform: scale(0.94); background: #0d2a38; }
+
+  .dial {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background:
+      repeating-conic-gradient(from 0deg, #2a3540 0deg 8deg, #1a252c 8deg 16deg),
+      radial-gradient(circle at 35% 30%, #3a4a55, #1a252c);
+    border: 3px solid #0d151a;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+    position: relative;
+    transition: transform 0.05s linear;
+  }
+  .dial:active, .dial.dragging { cursor: grabbing; transform: scale(0.97); }
+  .dial-mark {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 4px;
+    height: 10px;
+    margin-left: -2px;
+    background: #8ab4c8;
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .dial-inner {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #0d151a;
+    border: 2px solid #3a4a55;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .scroll-col { display: flex; flex-direction: column; gap: 4px; }
+  .scroll-btn {
+    width: 36px;
+    height: 28px;
+    background: #1a3a4a;
+    border: 1px solid #0d2530;
+    border-radius: 6px;
+    color: #8ab4c8;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .scroll-btn:active { background: #0d2a38; }
+
+  /* Soft key action buttons (touch targets under facepack) */
+  .touch-softs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 10px;
+    max-width: 380px;
+    width: 100%;
+  }
+  .touch-soft {
+    background: #1a3a4a;
+    border: 1px solid #2a5a70;
+    color: #c0d8e8;
+    padding: 9px 4px;
+    border-radius: 7px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .touch-soft:active { background: #0d2a38; }
+  .touch-soft.pri { border-color: #3a8fb0; color: #8ad0f0; }
+
+  .footer {
+    margin-top: 10px;
+    font-size: 0.6rem;
+    color: #5a7a8a;
+    text-align: center;
+    max-width: 380px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a3a4a;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    border: 1px solid #3a8fb0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 100;
+    pointer-events: none;
+    max-width: 90%;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  .help-toggle {
+    position: fixed;
+    top: 6px;
+    right: 6px;
+    background: #1a3a4a;
+    border: 1px solid #2a5a70;
+    color: #8ab4c8;
+    padding: 4px 9px;
+    border-radius: 5px;
+    font-size: 0.68rem;
+    cursor: pointer;
+    z-index: 50;
+  }
+  .help-panel {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.88);
+    z-index: 90;
+    padding: 12px;
+    overflow-y: auto;
+  }
+  .help-panel.open { display: block; }
+  .help-content {
+    background: #1a2a35;
+    max-width: 480px;
+    margin: 10px auto;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid #2a5a70;
+    color: #c0d0d8;
+  }
+  .help-content h2 { color: #3a8fb0; margin-bottom: 8px; font-size: 1rem; }
+  .help-content h3 { color: #fff; margin: 10px 0 4px; font-size: 0.85rem; }
+  .help-content p, .help-content li { font-size: 0.74rem; line-height: 1.4; margin-bottom: 4px; color: #8a9aa8; }
+  .help-content ul { padding-left: 16px; }
+  .help-close {
+    background: #3a8fb0;
+    color: #0d1a22;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<button class="help-toggle" onclick="toggleHelp()">Help</button>
+<div class="help-panel" id="helpPanel">
+  <div class="help-content">
+    <h2>ACC2 Realistic Simulator</h2>
+    <p>Visual layout matched to real Hunter ACC2 facepack photos.</p>
+    <h3>Controls</h3>
+    <ul>
+      <li><strong>Dial</strong> – spin (drag/rotate) to scroll menus and change values. Tap/press the dial to select.</li>
+      <li><strong>Soft keys</strong> – the 4 black buttons on the right of the screen, or the labels below the facepack.</li>
+      <li><strong>Back / Home</strong> – buttons under the dial.</li>
+    </ul>
+    <h3>Menus match real ACC2</h3>
+    <p>Programs, Stations, Devices, Flow, Settings, Diagnostics, Advanced Features, Decoders – structure taken from actual controller screens.</p>
+    <button class="help-close" onclick="toggleHelp()">Close</button>
+  </div>
+</div>
+
+<h1>Hunter ACC2 Simulator</h1>
+<p class="subtitle">Realistic facepack · Matched to real controller menus</p>
+
+<div class="facepack">
+  <div class="screen-row">
+    <div class="screen-bezel">
+      <div class="screen" id="screen">
+        <!-- rendered by JS -->
+      </div>
+    </div>
+    <div class="phys-softs" id="physSofts">
+      <button class="phys-soft" data-idx="0" title="Soft key 1"></button>
+      <button class="phys-soft" data-idx="1" title="Soft key 2"></button>
+      <button class="phys-soft" data-idx="2" title="Soft key 3"></button>
+      <button class="phys-soft" data-idx="3" title="Soft key 4"></button>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <button class="ctrl-btn" onclick="goBack()" title="Back">↩</button>
+    <div class="dial" id="dial" title="Spin to scroll · Press to select">
+      <div class="dial-mark"></div>
+      <div class="dial-inner"></div>
+    </div>
+    <button class="ctrl-btn" onclick="goHome()" title="Home">⌂</button>
+  </div>
+  <div class="hunter-logo">Hunter</div>
+</div>
+
+<div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+  <div class="scroll-col">
+    <button class="scroll-btn" onclick="scrollUp()">▲</button>
+    <button class="scroll-btn" onclick="scrollDown()">▼</button>
+  </div>
+  <div class="touch-softs" id="touchSofts" style="flex:1"></div>
+</div>
+
+<div class="footer">Educational simulator matched to real ACC2 UI · Data saved in browser</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const MAX_P = 12, MAX_ST = 36, MAX_BLK = 12, MAX_FZ = 4, MAX_SIM = 14;
+
+let S = {
+  screen: 'home', idx: 0, editing: false, editField: null, editExtra: null,
+  prog: 1, station: 1, block: 1, fz: 1, cr: 1,
+  programs: {}, stations: {}, blocks: {}, flowZones: {},
+  sensors: { clik1: {en:true, alarm:false}, solarSync: {en:false, adj:100} },
+  crList: [
+    {en:true, ifT:'Sensor', ifV:'Clik1 Alarmed', thenT:'Stop Programs', thenV:'All'},
+    {en:false, ifT:'Flow High', ifV:'Zone 1', thenT:'Stop Station', thenV:'Current'}
+  ],
+  alarms: [], backups: [null,null,null],
+  running: [], sa: 100, maxSim: 10, stDelay: 0,
+  time: new Date(), attention: ['Power restored – check time'],
+  hist: [],
+  manSt: 1, manMin: 10, manProg: 1, testMin: 2, testStart: 1,
+  // System mode matches real ACC2 home soft-key behavior
+  // 'auto' | 'stopMenu' | 'off' | 'pause' | 'timedOffEdit' | 'shutting'
+  sysMode: 'auto',
+  offDays: 0,          // Timed Off remaining days
+  pauseRem: 0,         // Pause remaining seconds
+  timedOffVal: 1,      // Days being set in Timed Off dialog
+  stopMenuFrom: 'auto' // which mode opened the stop submenu
+};
+
+function init() {
+  for (let i=1;i<=MAX_P;i++) S.programs[i] = {
+    name:'', mode:'Auto', stack:false, starts:Array(8).fill(null),
+    runTimes:[], waterDays:{mode:'DayOfWeek', days:[0,1,1,0,1,0,1]},
+    nww:{en:false, start:'08:00', end:'17:00'}, sensorResp:'Pause'
+  };
+  for (let i=1;i<=MAX_ST;i++) S.stations[i] = {name:`Station ${i}`, flow:10+(i%10), cycle:0, soak:0, fz:((i-1)%MAX_FZ)+1};
+  for (let i=1;i<=MAX_BLK;i++) S.blocks[i] = {name:`Block ${i}`, sts:[]};
+  S.blocks[1] = {name:'Front Turf', sts:[1,2,3]};
+  S.blocks[2] = {name:'Shrubs', sts:[4,5]};
+  for (let i=1;i<=MAX_FZ;i++) S.flowZones[i] = {name:`Flow Zone ${i}`, target:35+i*12, manage:true, monitor:i===1, sts:[]};
+  for (let i=1;i<=MAX_ST;i++) S.flowZones[S.stations[i].fz].sts.push(i);
+}
+init();
+
+try {
+  const s = localStorage.getItem('acc2_real_v1');
+  if (s) {
+    const p = JSON.parse(s);
+    Object.assign(S, {programs:p.programs||S.programs, stations:p.stations||S.stations, blocks:p.blocks||S.blocks,
+      flowZones:p.flowZones||S.flowZones, sensors:p.sensors||S.sensors, crList:p.crList||S.crList,
+      sa:p.sa||100, maxSim:p.maxSim||10, backups:p.backups||[null,null,null], alarms:p.alarms||[]});
+  }
+} catch(e){}
+
+function save() {
+  try {
+    localStorage.setItem('acc2_real_v1', JSON.stringify({
+      programs:S.programs, stations:S.stations, blocks:S.blocks, flowZones:S.flowZones,
+      sensors:S.sensors, crList:S.crList, sa:S.sa, maxSim:S.maxSim, backups:S.backups, alarms:S.alarms
+    }));
+  } catch(e){}
+}
+
+function toast(m, ms=2200) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+function pad(n){return n.toString().padStart(2,'0');}
+function fmtT(d){return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:true});}
+function fmtD(d){return d.toLocaleDateString([],{weekday:'long',month:'numeric',day:'numeric',year:'numeric'});}
+function fmtDshort(d){return d.toLocaleDateString([],{weekday:'long',month:'numeric',day:'numeric',year:'numeric'});}
+function mmss(s){return `${pad(Math.floor(s/60))}:${pad(s%60)}`;}
+function flowNow(){let t=0; S.running.forEach(r=>{if(S.stations[r.id]) t+=S.stations[r.id].flow;}); return t;}
+function adj(m){return Math.round(m*S.sa/100);}
+
+function goHome(){
+  S.screen='home'; S.idx=0; S.editing=false; S.hist=[];
+  if(S.sysMode==='stopMenu' || S.sysMode==='timedOffEdit') S.sysMode = (S.pauseRem>0?'pause':(S.offDays>0||S.sysMode==='off'?'off':'auto'));
+  if(S.sysMode==='shutting') S.sysMode='off';
+  render();
+}
+function goBack(){
+  if(S.screen==='home' && S.sysMode==='stopMenu'){
+    S.sysMode = S.stopMenuFrom==='pause'?'pause':(S.stopMenuFrom==='off'?'off':'auto');
+    render(); return;
+  }
+  if(S.screen==='home' && S.sysMode==='timedOffEdit'){
+    S.sysMode = S.stopMenuFrom==='pause'?'pause':'auto';
+    render(); return;
+  }
+  if(S.editing){S.editing=false; S.editField=null; render(); return;}
+  if(S.hist.length){const p=S.hist.pop(); S.screen=p.s; S.idx=p.i||0; S.prog=p.p||S.prog; S.station=p.st||S.station; S.block=p.b||S.block; S.fz=p.f||S.fz;}
+  else S.screen='home';
+  render();
+}
+function push(){S.hist.push({s:S.screen, i:S.idx, p:S.prog, st:S.station, b:S.block, f:S.fz});}
+function nav(sc, o={}){push(); S.screen=sc; S.idx=o.i||0; if(o.p) S.prog=o.p; if(o.st) S.station=o.st; if(o.b) S.block=o.b; if(o.f) S.fz=o.f; S.editing=false; render();}
+
+function scrollUp(){
+  if(S.screen==='home' && S.sysMode==='timedOffEdit'){
+    S.timedOffVal = Math.min(30, S.timedOffVal + 1);
+    render();
+    return;
+  }
+  if(S.editing){adjEdit(1);return;}
+  const m=maxIdx(); S.idx=(S.idx-1+m+1)%(m+1); render();
+}
+function scrollDown(){
+  if(S.screen==='home' && S.sysMode==='timedOffEdit'){
+    S.timedOffVal = Math.max(1, S.timedOffVal - 1);
+    render();
+    return;
+  }
+  if(S.editing){adjEdit(-1);return;}
+  const m=maxIdx(); S.idx=(S.idx+1)%(m+1); render();
+}
+function dialPress(){
+  if(S.screen==='home' && S.sysMode==='timedOffEdit'){
+    applyTimedOff();
+    return;
+  }
+  if(S.editing){S.editing=false; S.editField=null; save(); toast('Saved'); render(); return;}
+  doSelect();
+}
+
+function maxIdx(){
+  const map = {
+    home:0, main:7, programs:6, startTimes:3+8, runTimes:Math.max(0,S.programs[S.prog].runTimes.length),
+    waterDays:S.programs[S.prog].waterDays.mode==='DayOfWeek'?7:0, programRules:3, programSummary:0,
+    stations:4, stationSetup:4, blocks:MAX_BLK-1, blockEdit:2+(S.blocks[S.block]?.sts.length||0),
+    devices:4, sensors:3, flow:5, flowZones:MAX_FZ-1, flowZoneEdit:3, settings:4, diagnostics:6,
+    advanced:4, conditional:Math.max(0,S.crList.length), crEdit:4, decoders:5, seasonal:0,
+    limits:1, manualMenu:2, manStations:3, manProgram:1, testProg:2, backups:3, alarmLog:Math.max(0,S.alarms.length-1)
+  };
+  return map[S.screen]||0;
+}
+
+function doSelect(){
+  const i=S.idx, p=S.programs[S.prog];
+  switch(S.screen){
+    case 'main':
+      nav(['programs','stations','devices','flow','settings','diagnostics','advanced','decoders'][i]); break;
+    case 'programs':
+      if(i===0) nav('startTimes'); else if(i===1) nav('runTimes'); else if(i===2) nav('waterDays');
+      else if(i===3) nav('seasonal'); else if(i===4) nav('programRules'); else if(i===5) toast('Calendar Days Off – simplified');
+      else if(i===6) nav('programSummary'); break;
+    case 'startTimes':
+      if(i===0) startEdit('name'); else if(i===1) startEdit('mode'); else if(i===2) startEdit('stack');
+      else startEdit('start', i-3); break;
+    case 'runTimes':
+      if(i===p.runTimes.length){p.runTimes.push({type:'Station',num:1,min:10}); save(); render();}
+      else startEdit('runtime', i); break;
+    case 'waterDays':
+      if(i===0) startEdit('wdMode');
+      else if(p.waterDays.mode==='DayOfWeek'&&i>=1&&i<=7){p.waterDays.days[i-1]=p.waterDays.days[i-1]?0:1; save(); render();}
+      break;
+    case 'programRules':
+      if(i===0) startEdit('nwwEn'); else if(i===1) startEdit('nwwS'); else if(i===2) startEdit('nwwE'); else if(i===3) startEdit('sResp'); break;
+    case 'stations':
+      if(i===0) nav('stationSetup'); else if(i===1) toast('Cycle & Soak – edit in Station Setup');
+      else if(i===2) nav('blocks'); else if(i===3) nav('limits'); else if(i===4) toast('Station Summary report'); break;
+    case 'stationSetup':
+      if(i===0) startEdit('stName'); else if(i===1) startEdit('stFlow'); else if(i===2) startEdit('stCycle');
+      else if(i===3) startEdit('stSoak'); else if(i===4) startEdit('stFZ'); break;
+    case 'blocks': S.block=i+1; nav('blockEdit'); break;
+    case 'blockEdit':
+      if(i===0) startEdit('blkName');
+      else if(i===1){const b=S.blocks[S.block]; const n=(b.sts[b.sts.length-1]||0)+1; if(n<=MAX_ST&&b.sts.length<8){b.sts.push(n);save();render();} else toast('Max 8 stations');}
+      else {const b=S.blocks[S.block]; if(i-2<b.sts.length){b.sts.splice(i-2,1);save();render();}} break;
+    case 'devices':
+      if(i===0) toast('P/MV Operation – up to 6 outputs'); else if(i===1) toast('Flow Sensors – up to 6 inputs');
+      else if(i===2) startEdit('ssEn'); else if(i===3) nav('sensors'); else if(i===4) toast('Sensor Response per program'); break;
+    case 'sensors':
+      if(i===0) startEdit('clikEn'); else if(i===1) startEdit('clikAlarm'); else if(i===2) startEdit('ssEn'); else if(i===3) startEdit('ssAdj'); break;
+    case 'flow':
+      if(i===0) toast('Flow Operations'); else if(i===1) nav('flowZones'); else if(i===2) toast('Flow Totals');
+      else if(i===3) toast('Learn Flow – run stations to learn GPM'); else if(i===4) toast('Clear Flow Alarms');
+      else if(i===5) toast('Hydraulic Summary'); break;
+    case 'flowZones': S.fz=i+1; nav('flowZoneEdit'); break;
+    case 'flowZoneEdit':
+      if(i===0) startEdit('fzName'); else if(i===1) startEdit('fzTarget'); else if(i===2) startEdit('fzMan'); else if(i===3) startEdit('fzMon'); break;
+    case 'settings':
+      if(i===0) toast('Time/Date – dial to set on real unit'); else if(i===1) toast('Regional Settings');
+      else if(i===2) toast('User Management – PIN levels'); else if(i===3) toast('Networking – Centralus modules');
+      else if(i===4) toast('Controller Verification – for Centralus'); break;
+    case 'diagnostics':
+      if(i===0) nav('alarmLog'); else if(i===1) toast('Module Info – firmware versions');
+      else if(i===2) toast('Clik Sensor Diagnostics'); else if(i===3) toast(`Station current draw sim · running ${S.running.length}`);
+      else if(i===4) toast(`Flow: ${flowNow()} GPM`); else if(i===5) toast('Solar Sync Diagnostics');
+      else if(i===6) toast('Decoder Diagnostics'); break;
+    case 'advanced':
+      if(i===0) toast('Export Logs to SD card'); else if(i===1) nav('backups');
+      else if(i===2){if(confirm('Reset memory?')){init();save();toast('Memory reset');goHome();}}
+      else if(i===3) toast('Firmware Update via SD'); else if(i===4) nav('conditional'); break;
+    case 'conditional':
+      if(i<S.crList.length){S.cr=i+1; nav('crEdit');}
+      else if(S.crList.length<6){S.crList.push({en:false,ifT:'Sensor',ifV:'Clik1 Alarmed',thenT:'Stop Programs',thenV:'All'}); save(); render();}
+      break;
+    case 'crEdit':
+      if(i===0) startEdit('crEn'); else if(i===1) startEdit('crIfT'); else if(i===2) startEdit('crIfV');
+      else if(i===3) startEdit('crThenT'); else if(i===4) startEdit('crThenV'); break;
+    case 'decoders':
+      toast(['Program Decoder','View Configuration','View Status','Station Assignments','Decoder Diagnostics','Decoder Inventory'][i] + ' – decoder model feature'); break;
+    case 'seasonal': startEdit('sa'); break;
+    case 'limits': if(i===0) startEdit('maxSim'); else if(i===1) startEdit('stDelay'); break;
+    case 'manualMenu': if(i===0) nav('manStations'); else if(i===1) nav('manProgram'); else if(i===2) nav('testProg'); break;
+    case 'manStations':
+      if(i===0) startEdit('manSt'); else if(i===1) startEdit('manMin'); else if(i===2) startManSt(); break;
+    case 'manProgram': if(i===0) startEdit('manProg'); else startManProg(); break;
+    case 'testProg': if(i===0) startEdit('testMin'); else if(i===1) startEdit('testStart'); else startTest(); break;
+    case 'backups':
+      if(i<3){
+        if(S.backups[i]){if(confirm('Restore slot '+(i+1)+'?')){const b=S.backups[i]; S.programs=JSON.parse(JSON.stringify(b.programs)); S.stations=JSON.parse(JSON.stringify(b.stations)); S.sa=b.sa; save(); toast('Restored'); goHome();}}
+        else {S.backups[i]={date:new Date().toLocaleString(), programs:JSON.parse(JSON.stringify(S.programs)), stations:JSON.parse(JSON.stringify(S.stations)), sa:S.sa}; save(); toast('Saved slot '+(i+1)); render();}
+      } else {S.backups=[null,null,null]; save(); toast('Cleared'); render();}
+      break;
+  }
+}
+
+function startEdit(f,e){S.editing=true; S.editField=f; S.editExtra=e; render();}
+function cycle(arr,cur,d){let i=arr.indexOf(cur); return arr[(i+d+arr.length)%arr.length];}
+function adjEdit(d){
+  const p=S.programs[S.prog], st=S.stations[S.station], b=S.blocks[S.block], fz=S.flowZones[S.fz], cr=S.crList[S.cr-1], f=S.editField;
+  if(f==='name') p.name=cycle(['','Turf Front','Shrubs','Trees','Sports','Garden'],p.name,d);
+  else if(f==='mode') p.mode=p.mode==='Auto'?'Manual':'Auto';
+  else if(f==='stack') p.stack=!p.stack;
+  else if(f==='start'){let t=p.starts[S.editExtra]||'06:00'; let [h,m]=t.split(':').map(Number); m+=d*15; if(m>=60){m=0;h=(h+1)%24;} if(m<0){m=45;h=(h-1+24)%24;} p.starts[S.editExtra]=`${pad(h)}:${pad(m)}`;}
+  else if(f==='runtime'){const rt=p.runTimes[S.editExtra]; if(rt) rt.min=Math.max(1,Math.min(720,rt.min+d*5));}
+  else if(f==='wdMode') p.waterDays.mode=cycle(['DayOfWeek','OddEven','Interval','ManualOnly'],p.waterDays.mode,d);
+  else if(f==='nwwEn') p.nww.en=!p.nww.en;
+  else if(f==='nwwS'||f==='nwwE'){const k=f==='nwwS'?'start':'end'; let [h,m]=p.nww[k].split(':').map(Number); m+=d*30; if(m>=60){m=0;h=(h+1)%24;} if(m<0){m=30;h=(h-1+24)%24;} p.nww[k]=`${pad(h)}:${pad(m)}`;}
+  else if(f==='sResp') p.sensorResp=cycle(['Pause','Ignore','Stop'],p.sensorResp,d);
+  else if(f==='sa') S.sa=Math.max(10,Math.min(300,S.sa+d*5));
+  else if(f==='stName') st.name=cycle([`Station ${S.station}`,'Turf','Shrub','Tree','Drip','Spray'],st.name,d);
+  else if(f==='stFlow') st.flow=Math.max(1,Math.min(80,st.flow+d));
+  else if(f==='stCycle') st.cycle=Math.max(0,Math.min(60,st.cycle+d*5));
+  else if(f==='stSoak') st.soak=Math.max(0,Math.min(120,st.soak+d*5));
+  else if(f==='stFZ') st.fz=Math.max(1,Math.min(MAX_FZ,st.fz+d));
+  else if(f==='blkName') b.name=cycle([`Block ${S.block}`,'Front Turf','Back Turf','Shrubs'],b.name,d);
+  else if(f==='fzName') fz.name=cycle([`Flow Zone ${S.fz}`,'Mainline A','Mainline B','Pump'],fz.name,d);
+  else if(f==='fzTarget') fz.target=Math.max(10,Math.min(200,fz.target+d*5));
+  else if(f==='fzMan') fz.manage=!fz.manage;
+  else if(f==='fzMon') fz.monitor=!fz.monitor;
+  else if(f==='clikEn') S.sensors.clik1.en=!S.sensors.clik1.en;
+  else if(f==='clikAlarm'){S.sensors.clik1.alarm=!S.sensors.clik1.alarm; if(S.sensors.clik1.alarm){S.alarms.unshift({t:new Date().toLocaleString(),m:'Rain Clik ALARM'}); applyCR();}}
+  else if(f==='ssEn') S.sensors.solarSync.en=!S.sensors.solarSync.en;
+  else if(f==='ssAdj') S.sensors.solarSync.adj=Math.max(10,Math.min(200,S.sensors.solarSync.adj+d*5));
+  else if(f==='crEn') cr.en=!cr.en;
+  else if(f==='crIfT') cr.ifT=cycle(['Sensor','Flow High','Time'],cr.ifT,d);
+  else if(f==='crIfV'){if(cr.ifT==='Sensor') cr.ifV=cycle(['Clik1 Alarmed','Clik2 Alarmed'],cr.ifV,d); else cr.ifV=cycle(['Zone 1','Zone 2','Any'],cr.ifV,d);}
+  else if(f==='crThenT') cr.thenT=cycle(['Stop Programs','Stop Station','Start Program','Pause'],cr.thenT,d);
+  else if(f==='crThenV') cr.thenV=cycle(['All','Current','1'],cr.thenV,d);
+  else if(f==='manSt') S.manSt=Math.max(1,Math.min(MAX_ST,S.manSt+d));
+  else if(f==='manMin') S.manMin=Math.max(1,Math.min(180,S.manMin+d*5));
+  else if(f==='manProg') S.manProg=Math.max(1,Math.min(MAX_P,S.manProg+d));
+  else if(f==='testMin') S.testMin=Math.max(1,Math.min(30,S.testMin+d));
+  else if(f==='testStart') S.testStart=Math.max(1,Math.min(MAX_ST,S.testStart+d));
+  else if(f==='maxSim') S.maxSim=Math.max(1,Math.min(MAX_SIM,S.maxSim+d));
+  else if(f==='stDelay') S.stDelay=Math.max(0,Math.min(120,S.stDelay+d*5));
+  render();
+}
+
+function applyCR(){
+  S.crList.forEach(cr=>{
+    if(!cr.en) return;
+    if(cr.ifT==='Sensor'&&cr.ifV==='Clik1 Alarmed'&&S.sensors.clik1.alarm){
+      if(cr.thenT==='Stop Programs'||cr.thenT==='Pause'){S.running=[]; toast('Conditional Response: stopped by sensor');}
+    }
+  });
+}
+
+function startManSt(){
+  if(S.running.length>=S.maxSim){toast('Max simultaneous reached'); return;}
+  S.running.push({type:'Station',id:S.manSt, name:S.stations[S.manSt]?.name||('St '+S.manSt), rem:S.manMin*60});
+  toast('Station '+S.manSt+' started'); goHome();
+}
+function startManProg(){
+  const p=S.programs[S.manProg];
+  if(!p.runTimes.length){toast('No run times'); return;}
+  let n=0;
+  p.runTimes.forEach(rt=>{
+    if(S.running.length>=S.maxSim) return;
+    const sec=Math.round(rt.min*60*S.sa/100);
+    if(rt.type==='Block'){
+      const b=S.blocks[rt.num]; if(b) b.sts.forEach(sid=>{if(S.running.length<S.maxSim){S.running.push({type:'Station',id:sid,name:'P'+S.manProg+' '+ (S.stations[sid]?.name||sid),rem:sec}); n++;}});
+    } else {S.running.push({type:'Station',id:rt.num,name:'P'+S.manProg+' '+(S.stations[rt.num]?.name||rt.num),rem:sec}); n++;}
+  });
+  toast('Program '+S.manProg+' · '+n+' stations'); goHome();
+}
+function startTest(){
+  let n=0;
+  for(let i=S.testStart;i<=Math.min(S.testStart+7,MAX_ST);i++){
+    if(S.running.length>=S.maxSim) break;
+    S.running.push({type:'Station',id:i,name:'Test '+(S.stations[i]?.name||i),rem:S.testMin*60}); n++;
+  }
+  toast('Test · '+n+' stations'); goHome();
+}
+function stopAllIrrigation(){
+  S.running = [];
+  S.sysMode = 'auto';
+  S.offDays = 0;
+  S.pauseRem = 0;
+  toast('All irrigation stopped');
+  render();
+}
+function openStopMenu(){
+  S.stopMenuFrom = S.sysMode;
+  S.sysMode = 'stopMenu';
+  render();
+}
+function doTimedOff(){
+  S.sysMode = 'timedOffEdit';
+  S.timedOffVal = Math.max(1, S.timedOffVal || 1);
+  render();
+}
+function applyTimedOff(){
+  S.running = [];
+  S.offDays = S.timedOffVal;
+  S.pauseRem = 0;
+  S.sysMode = 'off';
+  toast('Timed Off · '+S.offDays+' day'+(S.offDays===1?'':'s'));
+  render();
+}
+function doPause(){
+  S.running = [];
+  S.pauseRem = 30 * 60; // 30 minutes like typical ACC2 default
+  S.sysMode = 'pause';
+  toast('System paused');
+  render();
+}
+function doSystemOff(){
+  S.running = [];
+  S.offDays = 0;
+  S.pauseRem = 0;
+  S.sysMode = 'shutting';
+  render();
+  setTimeout(()=>{ S.sysMode = 'off'; render(); }, 900);
+}
+function doAutoRun(){
+  S.sysMode = 'auto';
+  S.offDays = 0;
+  S.pauseRem = 0;
+  toast('Auto Run');
+  render();
+}
+function doResume(){
+  S.sysMode = 'auto';
+  S.pauseRem = 0;
+  toast('Resumed');
+  render();
+}
+
+setInterval(()=>{
+  if(S.running.length){
+    S.running.forEach(r=>r.rem=Math.max(0,r.rem-1));
+    S.running=S.running.filter(r=>r.rem>0);
+  }
+  if(S.sysMode==='pause' && S.pauseRem>0){
+    S.pauseRem = Math.max(0, S.pauseRem-1);
+    if(S.pauseRem===0){ S.sysMode='auto'; toast('Pause ended'); }
+  }
+  if(S.screen==='home') render();
+},1000);
+setInterval(()=>{S.time=new Date(); if(S.screen==='home') render();},30000);
+
+function softLabels(){
+  if(S.screen==='home'){
+    if(S.sysMode==='stopMenu') return [
+      '<span class="ico" style="color:#c0392b">●</span>Stop All<br>Irrigation',
+      '<span class="ico">⊘</span>Timed Off',
+      '<span class="ico">⏸</span>Pause',
+      '<span class="ico">⏻</span>System Off'
+    ];
+    if(S.sysMode==='off' || S.sysMode==='shutting') return [
+      '<span class="ico">↻</span>Auto Run',
+      '<span class="ico">✋</span>Manual',
+      '<span class="ico">〰️</span>View Flow',
+      '<span class="ico">⚙</span>Main Menu'
+    ];
+    if(S.sysMode==='pause') return [
+      '<span class="ico" style="color:#c0392b">●</span>Stop All<br>Irrigation',
+      '<span class="ico">⊘</span>Timed Off',
+      '<span class="ico">▶</span>Resume',
+      '<span class="ico">⏻</span>System Off'
+    ];
+    if(S.sysMode==='timedOffEdit') return ['','','Cancel','Done'];
+    // default AUTO
+    return [
+      '<span class="ico" style="color:#c0392b">●</span>Stop',
+      '<span class="ico">✋</span>Manual',
+      '<span class="ico">〰️</span>View Flow',
+      '<span class="ico">⚙</span>Main Menu'
+    ];
+  }
+  switch(S.screen){
+    case 'main': return ['Select','','','Back'];
+    case 'manualMenu': return ['Select','','','Back'];
+    case 'manStations': return [S.editing?'Confirm':'Edit','Start','','Back'];
+    case 'manProgram': return [S.editing?'Confirm':'Edit','Start','','Back'];
+    case 'testProg': return [S.editing?'Confirm':'Edit','Start','','Back'];
+    default: return [S.editing?'Confirm':'Select','','','Back'];
+  }
+}
+
+function softActions(){
+  if(S.screen==='home'){
+    if(S.sysMode==='stopMenu') return [
+      stopAllIrrigation,
+      doTimedOff,
+      doPause,
+      doSystemOff
+    ];
+    if(S.sysMode==='off' || S.sysMode==='shutting') return [
+      doAutoRun,
+      ()=>nav('manualMenu'),
+      ()=>toast('Flow: '+flowNow()+' GPM'),
+      ()=>nav('main')
+    ];
+    if(S.sysMode==='pause') return [
+      stopAllIrrigation,
+      doTimedOff,
+      doResume,
+      doSystemOff
+    ];
+    if(S.sysMode==='timedOffEdit') return [
+      null, null,
+      ()=>{ S.sysMode = S.stopMenuFrom==='pause'?'pause':'auto'; render(); },
+      applyTimedOff
+    ];
+    // AUTO home
+    return [
+      openStopMenu,
+      ()=>nav('manualMenu'),
+      ()=>toast('Flow: '+flowNow()+' GPM'),
+      ()=>nav('main')
+    ];
+  }
+  switch(S.screen){
+    case 'main': return [dialPress, null, null, goBack];
+    case 'manStations': return [dialPress, startManSt, null, goBack];
+    case 'manProgram': return [dialPress, startManProg, null, goBack];
+    case 'testProg': return [dialPress, startTest, null, goBack];
+    default: return [dialPress, null, null, goBack];
+  }
+}
+
+function render(){
+  const sc = document.getElementById('screen');
+  let h = '';
+  const softs = softLabels();
+
+  // Soft key labels on screen (right side) — may contain icon HTML
+  const softHtml = `<div class="soft-col">${softs.map(s=>{
+    if(!s) return '<div class="soft-label"></div>';
+    // If it already has an icon span, use as-is; otherwise plain text
+    if (s.includes('<span')) return `<div class="soft-label">${s}</div>`;
+    const parts = s.split(' ');
+    if(parts.length>1 && s.length>10) return `<div class="soft-label">${parts[0]}<br>${parts.slice(1).join(' ')}</div>`;
+    return `<div class="soft-label">${s}</div>`;
+  }).join('')}</div>`;
+
+  if(S.screen==='home'){
+    if(S.sysMode==='timedOffEdit'){
+      h = `
+        <div class="screen-body">
+          <div class="info" style="font-weight:700;color:#1a3a4a;margin-bottom:8px">Set Timed Off Duration</div>
+          <div class="field-row selected edit-mode" style="font-size:1rem;margin:12px 0">
+            <span class="fl"></span>
+            <span class="fv">${S.timedOffVal} Day${S.timedOffVal===1?'':'s'}</span>
+          </div>
+          <div class="info">Spin dial to change · soft keys Cancel / Done</div>
+        </div>
+        <div class="home-bottom">
+          <span>${fmtT(S.time)} &nbsp; ${fmtDshort(S.time)}</span>
+        </div>
+        ${softHtml}`;
+    } else if(S.sysMode==='shutting'){
+      h = `
+        <div class="screen-body">
+          <div class="info" style="margin-top:40px;text-align:center;font-weight:600;color:#1a3a4a">System: SHUTTING DOWN</div>
+        </div>
+        <div class="home-bottom">
+          <span>${fmtT(S.time)} &nbsp; ${fmtDshort(S.time)}</span>
+        </div>
+        ${softHtml}`;
+    } else if(S.sysMode==='off'){
+      h = `
+        <div class="screen-body">
+          <div class="home-auto">
+            <div class="auto-icon" style="border-color:#c0392b;color:#c0392b;font-size:1.6rem">⊘</div>
+            <div class="auto-text">OFF</div>
+          </div>
+          <div class="next-start">Days Remaining: ${S.offDays}</div>
+        </div>
+        <div class="home-bottom">
+          <span>${fmtT(S.time)} &nbsp; ${fmtDshort(S.time)}</span>
+        </div>
+        ${softHtml}`;
+    } else if(S.sysMode==='pause'){
+      h = `
+        <div class="screen-body">
+          <div class="home-auto">
+            <div class="auto-icon" style="border-color:#d4890a;color:#d4890a;font-size:1.4rem">⏸</div>
+            <div class="auto-text">PAUSE</div>
+          </div>
+          <div class="next-start">${mmss(S.pauseRem)} Remaining</div>
+        </div>
+        <div class="home-bottom">
+          <span>${fmtT(S.time)} &nbsp; ${fmtDshort(S.time)}</span>
+        </div>
+        ${softHtml}`;
+    } else {
+      // AUTO or stopMenu (stopMenu keeps AUTO look; only soft keys change)
+      h = `
+        <div class="screen-body">
+          <div class="home-auto">
+            <div class="auto-icon">↻</div>
+            <div class="auto-text">AUTO</div>
+          </div>
+          <div class="next-start">
+            Next Start: —
+          </div>
+          ${S.sensors.clik1.alarm ? '<div class="alarm-item">Rain Clik ALARMED</div>' : ''}
+          ${S.attention.length && !S.sensors.clik1.alarm ? `<div class="info" style="color:#b86a00">⚠ ${S.attention[0]}</div>` : ''}
+          ${S.running.length ? '<div style="margin-top:6px">'+S.running.map(r=>`<div class="running-item">${r.name} — ${mmss(r.rem)}</div>`).join('')+'</div>' : '<div class="info" style="margin-top:8px">No stations running</div>'}
+          ${S.running.length ? `<div class="info">Est. flow ${flowNow()} GPM · ${S.running.length}/${S.maxSim}</div>` : ''}
+        </div>
+        <div class="home-bottom">
+          <span>${fmtT(S.time)} &nbsp; ${fmtDshort(S.time)}</span>
+          <span class="home-icons">${S.sensors.clik1.alarm?'🔒':''} ${S.sa!==100?'SA'+S.sa:''}</span>
+        </div>
+        ${softHtml}`;
+    }
+  }
+  else if(S.screen==='main'){
+    const items = ['Programs','Stations','Devices','Flow','Settings','Diagnostics','Advanced Features','Decoders'];
+    const icons = ['📅','🔧','📟','〰️','⚙️','📈','🔧','📦'];
+    h = `<div class="screen-body"><div class="menu-layout">
+      <div class="menu-icon-side"><div class="big-ico">${icons[S.idx]||'📋'}</div><div class="cat-name">Main Menu</div></div>
+      <ul class="menu-list-side">${items.map((it,i)=>`<li class="${i===S.idx?'selected':''}">${it}</li>`).join('')}</ul>
+    </div><div class="progress-bar"><div class="progress-fill" style="width:${((S.idx+1)/items.length)*100}%"></div></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='programs'){
+    const items = ['Start Times','Run Times','Water Days','Seasonal Adjust','Program Rules','Calendar Days Off','Program Summary'];
+    h = `<div class="screen-body"><div class="menu-layout">
+      <div class="menu-icon-side"><div class="big-ico">📅</div><div class="cat-name">Programs</div></div>
+      <ul class="menu-list-side">${items.map((it,i)=>`<li class="${i===S.idx?'selected':''}">${i===S.idx?'✓ ':''}${it}</li>`).join('')}</ul>
+    </div><div class="progress-bar"><div class="progress-fill" style="width:${((S.idx+1)/items.length)*100}%"></div></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='stations'){
+    const items = ['Station Setup','Cycle & Soak','Blocks','Station Limits','Station Summary'];
+    h = `<div class="screen-body"><div class="menu-layout">
+      <div class="menu-icon-side"><div class="big-ico">🔩</div><div class="cat-name">Stations</div></div>
+      <ul class="menu-list-side">${items.map((it,i)=>`<li class="${i===S.idx?'selected':''}">${i===S.idx?'✓ ':''}${it}</li>`).join('')}</ul>
+    </div><div class="progress-bar"><div class="progress-fill" style="width:${((S.idx+1)/items.length)*100}%"></div></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='devices'){
+    const items = ['P/MV Operation','Flow Sensors','Solar Sync®','Clik Sensors','Sensor Response'];
+    h = `<div class="screen-body"><div class="menu-layout">
+      <div class="menu-icon-side"><div class="big-ico">📟</div><div class="cat-name">Devices</div></div>
+      <ul class="menu-list-side">${items.map((it,i)=>`<li class="${i===S.idx?'selected':''}">${i===S.idx?'✓ ':''}${it}</li>`).join('')}</ul>
+    </div><div class="progress-bar"><div class="progress-fill" style="width:${((S.idx+1)/items.length)*100}%"></div></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='flow'){
+    const items = ['Flow Operations','Flow Zones','Flow Totals','Learn Flow','Clear Flow Alarms','Hydraulic Summary'];
+    h = `<div class="screen-body"><div class="menu-layout">
+      <div class="menu-icon-side"><div class="big-ico">〰️</div><div class="cat-name">Flow</div></div>
+      <ul class="menu-list-side">${items.map((it,i)=>`<li class="${i===S.idx?'selected':''}">${it}</li>`).join('')}</ul>
+    </div><div class="progress-bar"><div class="progress-fill" style="width:${((S.idx+1)/items.length)*100}%"></div></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='settings'){
+    const items = ['Time/Date','Regional Settings','User Management','Networking','Controller Verification'];
+    h = `<div class="screen-body"><div class="menu-layout">
+      <div class="menu-icon-side"><div class="big-ico">⚙️</div><div class="cat-name">Settings</div></div>
+      <ul class="menu-list-side">${items.map((it,i)=>`<li class="${i===S.idx?'selected':''}">${i===S.idx?'✓ ':''}${it}</li>`).join('')}</ul>
+    </div><div class="progress-bar"><div class="progress-fill" style="width:${((S.idx+1)/items.length)*100}%"></div></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='diagnostics'){
+    const items = ['View Logs','Module Info','Clik Sensor Diagnostics','Station-P/MV Diagnostics','Flow Sensor Diagnostics','Solar Sync® Diagnostics','Decoder Diagnostics'];
+    h = `<div class="screen-body"><div class="menu-layout">
+      <div class="menu-icon-side"><div class="big-ico">📈</div><div class="cat-name">Diagnostics</div></div>
+      <ul class="menu-list-side">${items.map((it,i)=>`<li class="${i===S.idx?'selected':''}">${i===S.idx?'✓ ':''}${it}</li>`).join('')}</ul>
+    </div><div class="progress-bar"><div class="progress-fill" style="width:${((S.idx+1)/items.length)*100}%"></div></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='advanced'){
+    const items = ['Export Logs','Easy Retrieve','Reset Memory','Firmware Update','Conditional Response'];
+    h = `<div class="screen-body"><div class="menu-layout">
+      <div class="menu-icon-side"><div class="big-ico">🔧</div><div class="cat-name">Advanced Features</div></div>
+      <ul class="menu-list-side">${items.map((it,i)=>`<li class="${i===S.idx?'selected':''}">${it}</li>`).join('')}</ul>
+    </div><div class="progress-bar"><div class="progress-fill" style="width:${((S.idx+1)/items.length)*100}%"></div></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='decoders'){
+    const items = ['Program Decoder','View Configuration','View Status','Station Assignments','Decoder Diagnostics','Decoder Inventory'];
+    h = `<div class="screen-body"><div class="menu-layout">
+      <div class="menu-icon-side"><div class="big-ico">📦</div><div class="cat-name">Decoders</div></div>
+      <ul class="menu-list-side">${items.map((it,i)=>`<li class="${i===S.idx?'selected':''}">${it}</li>`).join('')}</ul>
+    </div><div class="progress-bar"><div class="progress-fill" style="width:${((S.idx+1)/items.length)*100}%"></div></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='startTimes'){
+    const p=S.programs[S.prog];
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">START TIMES · P${S.prog}</div>`;
+    [{l:'Name',v:p.name||'(none)'},{l:'Mode',v:p.mode},{l:'Stack/Overlap',v:p.stack?'STACK':'OVERLAP'}].forEach((r,i)=>{
+      h += `<div class="field-row ${i===S.idx?'selected':''} ${S.editing&&i===S.idx?'edit-mode':''}"><span class="fl">${r.l}</span><span class="fv">${r.v}</span></div>`;
+    });
+    for(let i=0;i<8;i++){
+      const idx=3+i; h += `<div class="field-row ${idx===S.idx?'selected':''} ${S.editing&&S.editField==='start'&&S.editExtra===i?'edit-mode':''}"><span class="fl">Start ${i+1}</span><span class="fv">${p.starts[i]||'— OFF —'}</span></div>`;
+    }
+    h += `</div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='runTimes'){
+    const p=S.programs[S.prog];
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">RUN TIMES · P${S.prog} · SA ${S.sa}%</div>`;
+    p.runTimes.forEach((rt,i)=>{
+      const lab=rt.type==='Block'?`Block ${rt.num}`:`St ${rt.num}`;
+      h += `<div class="field-row ${i===S.idx?'selected':''} ${S.editing&&S.editField==='runtime'&&S.editExtra===i?'edit-mode':''}"><span class="fl">${lab}</span><span class="fv">${rt.min}m</span></div>`;
+    });
+    h += `<div class="field-row ${p.runTimes.length===S.idx?'selected':''}"><span class="fl">+ Add Station/Block</span><span class="fv">—</span></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='waterDays'){
+    const p=S.programs[S.prog], wd=p.waterDays;
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">WATER DAYS · P${S.prog}</div>
+      <div class="field-row ${S.idx===0?'selected':''} ${S.editing&&S.editField==='wdMode'?'edit-mode':''}"><span class="fl">Mode</span><span class="fv">${wd.mode}</span></div>`;
+    if(wd.mode==='DayOfWeek'){
+      ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach((dn,i)=>{
+        h += `<div class="field-row ${S.idx===i+1?'selected':''}"><span class="fl">${dn}</span><span class="fv">${wd.days[i]?'● ON':'○ off'}</span></div>`;
+      });
+    } else h += `<div class="info">${wd.mode}</div>`;
+    h += `</div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='programRules'){
+    const p=S.programs[S.prog];
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">PROGRAM RULES · P${S.prog}</div>
+      <div class="field-row ${S.idx===0?'selected':''} ${S.editing&&S.editField==='nwwEn'?'edit-mode':''}"><span class="fl">Non-Water Window</span><span class="fv">${p.nww.en?'ON':'OFF'}</span></div>
+      <div class="field-row ${S.idx===1?'selected':''} ${S.editing&&S.editField==='nwwS'?'edit-mode':''}"><span class="fl">Window Start</span><span class="fv">${p.nww.start}</span></div>
+      <div class="field-row ${S.idx===2?'selected':''} ${S.editing&&S.editField==='nwwE'?'edit-mode':''}"><span class="fl">Window End</span><span class="fv">${p.nww.end}</span></div>
+      <div class="field-row ${S.idx===3?'selected':''} ${S.editing&&S.editField==='sResp'?'edit-mode':''}"><span class="fl">Sensor Response</span><span class="fv">${p.sensorResp}</span></div>
+    </div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='programSummary'){
+    const p=S.programs[S.prog];
+    const starts=p.starts.filter(Boolean).join(', ')||'None';
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">PROGRAM SUMMARY · P${S.prog}</div>
+      <div class="info"><b>Name:</b> ${p.name||'(none)'}</div>
+      <div class="info"><b>Mode:</b> ${p.mode} · ${p.stack?'Stack':'Overlap'}</div>
+      <div class="info"><b>Starts:</b> ${starts}</div>
+      <div class="info"><b>Events:</b> ${p.runTimes.length}</div>
+      <div class="info"><b>NWW:</b> ${p.nww.en?p.nww.start+'–'+p.nww.end:'Off'}</div>
+      <div class="info"><b>Sensor:</b> ${p.sensorResp}</div>
+    </div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='stationSetup'){
+    const st=S.stations[S.station];
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">STATION SETUP · #${S.station}</div>`;
+    [{l:'Name',v:st.name},{l:'Learned Flow',v:st.flow+' GPM'},{l:'Cycle',v:st.cycle?st.cycle+' min':'OFF'},{l:'Soak',v:st.soak?st.soak+' min':'OFF'},{l:'Flow Zone',v:st.fz}].forEach((r,i)=>{
+      h += `<div class="field-row ${i===S.idx?'selected':''} ${S.editing&&i===S.idx?'edit-mode':''}"><span class="fl">${r.l}</span><span class="fv">${r.v}</span></div>`;
+    });
+    h += `<div class="info">Cycle & Soak reduces runoff.</div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='blocks'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">BLOCKS</div><ul class="menu-list-side">`;
+    for(let i=1;i<=MAX_BLK;i++){const b=S.blocks[i]; h+=`<li class="${i-1===S.idx?'selected':''}">${b.name} <span style="float:right;opacity:0.7">${b.sts.length?b.sts.join(','):'empty'}</span></li>`;}
+    h += `</ul></div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='blockEdit'){
+    const b=S.blocks[S.block];
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">BLOCK #${S.block}</div>
+      <div class="field-row ${S.idx===0?'selected':''} ${S.editing&&S.editField==='blkName'?'edit-mode':''}"><span class="fl">Name</span><span class="fv">${b.name}</span></div>
+      <div class="field-row ${S.idx===1?'selected':''}"><span class="fl">+ Add Station</span><span class="fv"></span></div>`;
+    b.sts.forEach((sid,i)=>{h+=`<div class="field-row ${S.idx===2+i?'selected':''}"><span class="fl">Station ${sid}</span><span class="fv">remove</span></div>`;});
+    h += `</div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='flowZones'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">FLOW ZONES</div><ul class="menu-list-side">`;
+    for(let i=1;i<=MAX_FZ;i++){const fz=S.flowZones[i]; h+=`<li class="${i-1===S.idx?'selected':''}">${fz.name} <span style="float:right">${fz.target} GPM</span></li>`;}
+    h += `</ul></div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='flowZoneEdit'){
+    const fz=S.flowZones[S.fz];
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">FLOW ZONE #${S.fz}</div>`;
+    [{l:'Name',v:fz.name},{l:'Target',v:fz.target+' GPM'},{l:'Manage',v:fz.manage?'ON':'OFF'},{l:'Monitor',v:fz.monitor?'ON':'OFF'}].forEach((r,i)=>{
+      h += `<div class="field-row ${i===S.idx?'selected':''} ${S.editing&&i===S.idx?'edit-mode':''}"><span class="fl">${r.l}</span><span class="fv">${r.v}</span></div>`;
+    });
+    h += `<div class="info">Stations: ${fz.sts.length}</div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='sensors'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">SENSORS</div>
+      <div class="field-row ${S.idx===0?'selected':''} ${S.editing&&S.editField==='clikEn'?'edit-mode':''}"><span class="fl">Rain Clik Enable</span><span class="fv">${S.sensors.clik1.en?'ON':'OFF'}</span></div>
+      <div class="field-row ${S.idx===1?'selected':''} ${S.editing&&S.editField==='clikAlarm'?'edit-mode':''}"><span class="fl">Rain Clik Status</span><span class="fv">${S.sensors.clik1.alarm?'⚠ ALARM':'OK'}</span></div>
+      <div class="field-row ${S.idx===2?'selected':''} ${S.editing&&S.editField==='ssEn'?'edit-mode':''}"><span class="fl">Solar Sync</span><span class="fv">${S.sensors.solarSync.en?'ON':'OFF'}</span></div>
+      <div class="field-row ${S.idx===3?'selected':''} ${S.editing&&S.editField==='ssAdj'?'edit-mode':''}"><span class="fl">SS Adjust</span><span class="fv">${S.sensors.solarSync.adj}%</span></div>
+      <div class="info">Toggle alarm to test Conditional Response.</div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='conditional'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">CONDITIONAL RESPONSE</div><ul class="menu-list-side">`;
+    S.crList.forEach((cr,i)=>{h+=`<li class="${i===S.idx?'selected':''}">${cr.en?'●':'○'} ${cr.ifT} → ${cr.thenT}</li>`;});
+    if(S.crList.length<6) h+=`<li class="${S.crList.length===S.idx?'selected':''}">+ Add Response</li>`;
+    h += `</ul></div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='crEdit'){
+    const cr=S.crList[S.cr-1];
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">RESPONSE #${S.cr}</div>`;
+    [{l:'Enabled',v:cr.en?'ON':'OFF'},{l:'IF Type',v:cr.ifT},{l:'IF Value',v:cr.ifV},{l:'THEN Type',v:cr.thenT},{l:'THEN Value',v:cr.thenV}].forEach((r,i)=>{
+      h += `<div class="field-row ${i===S.idx?'selected':''} ${S.editing&&i===S.idx?'edit-mode':''}"><span class="fl">${r.l}</span><span class="fv">${r.v}</span></div>`;
+    });
+    h += `</div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='seasonal'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">SEASONAL ADJUST</div>
+      <div class="field-row ${S.idx===0?'selected':''} ${S.editing?'edit-mode':''}" style="font-size:1rem;margin-top:12px"><span class="fl">Adjust %</span><span class="fv">${S.sa}%</span></div>
+      <div class="info">10%–300%. Scales all run times.</div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='limits'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">STATION LIMITS</div>
+      <div class="field-row ${S.idx===0?'selected':''} ${S.editing&&S.editField==='maxSim'?'edit-mode':''}"><span class="fl">Max Simultaneous</span><span class="fv">${S.maxSim}</span></div>
+      <div class="field-row ${S.idx===1?'selected':''} ${S.editing&&S.editField==='stDelay'?'edit-mode':''}"><span class="fl">Station Delay</span><span class="fv">${S.stDelay}s</span></div>
+      <div class="info">Conventional ACC2 ≈ 14 solenoids.</div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='manualMenu'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">MANUAL</div><ul class="menu-list-side">
+      <li class="${S.idx===0?'selected':''}">Manual Stations</li>
+      <li class="${S.idx===1?'selected':''}">Manual Program</li>
+      <li class="${S.idx===2?'selected':''}">Test Program</li>
+    </ul><div class="info">Manual pauses automatic watering.</div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='manStations'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">MANUAL STATIONS</div>
+      <div class="field-row ${S.idx===0?'selected':''} ${S.editing&&S.editField==='manSt'?'edit-mode':''}"><span class="fl">Station</span><span class="fv">${S.manSt}</span></div>
+      <div class="field-row ${S.idx===1?'selected':''} ${S.editing&&S.editField==='manMin'?'edit-mode':''}"><span class="fl">Run Time</span><span class="fv">${S.manMin} min</span></div>
+      <div class="field-row ${S.idx===2?'selected':''}"><span class="fl">→ START</span><span class="fv"></span></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='manProgram'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">MANUAL PROGRAM</div>
+      <div class="field-row ${S.idx===0?'selected':''} ${S.editing&&S.editField==='manProg'?'edit-mode':''}"><span class="fl">Program #</span><span class="fv">${S.manProg}</span></div>
+      <div class="field-row ${S.idx===1?'selected':''}"><span class="fl">→ START PROGRAM</span><span class="fv"></span></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='testProg'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">TEST PROGRAM</div>
+      <div class="field-row ${S.idx===0?'selected':''} ${S.editing&&S.editField==='testMin'?'edit-mode':''}"><span class="fl">Run Time each</span><span class="fv">${S.testMin} min</span></div>
+      <div class="field-row ${S.idx===1?'selected':''} ${S.editing&&S.editField==='testStart'?'edit-mode':''}"><span class="fl">Start at Station</span><span class="fv">${S.testStart}</span></div>
+      <div class="field-row ${S.idx===2?'selected':''}"><span class="fl">→ START TEST</span><span class="fv"></span></div></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='backups'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">EASY RETRIEVE</div><ul class="menu-list-side">`;
+    for(let i=0;i<3;i++) h+=`<li class="${i===S.idx?'selected':''}">Slot ${i+1} — ${S.backups[i]?S.backups[i].date:'Empty'}</li>`;
+    h += `<li class="${3===S.idx?'selected':''}">Clear All Backups</li></ul></div>
+    <div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else if(S.screen==='alarmLog'){
+    h = `<div class="screen-body"><div class="info" style="font-weight:700;color:#1a3a4a">VIEW LOGS</div>`;
+    if(!S.alarms.length) h+=`<div class="info">No alarms.</div>`;
+    else S.alarms.slice(0,10).forEach((a,i)=>{h+=`<div class="alarm-item ${i===S.idx?'selected':''}">${a.t}<br>${a.m}</div>`;});
+    h += `</div><div class="screen-footer"><span>${fmtT(S.time)}</span><span>${fmtDshort(S.time)}</span></div>${softHtml}`;
+  }
+  else {
+    h = `<div class="screen-body"><div class="info">Screen: ${S.screen}</div></div>${softHtml}`;
+  }
+
+  sc.innerHTML = h;
+
+  // Touch soft keys (plain text under facepack)
+  const ts = document.getElementById('touchSofts');
+  const acts = softActions();
+  const labs = softLabels();
+  ts.innerHTML = '';
+  labs.forEach((lab,i)=>{
+    if(!lab) return;
+    const btn = document.createElement('button');
+    const plain = lab.replace(/<[^>]+>/g,'').trim();
+    btn.className = 'touch-soft' + (i===3||plain==='Main Menu'||plain==='Select'||plain==='Confirm'?' pri':'');
+    btn.textContent = plain;
+    btn.onclick = acts[i] || (()=>{});
+    ts.appendChild(btn);
+  });
+}
+
+// ===== Spinable dial (like real ACC2) =====
+(function(){
+  const dial = document.getElementById('dial');
+  let rot = 0;
+  let dragging = false;
+  let lastAngle = 0;
+  let accum = 0;
+  let moved = false;
+  const STEP = 22; // degrees of rotation per scroll step
+
+  function getAngle(e) {
+    const r = dial.getBoundingClientRect();
+    const cx = r.left + r.width/2;
+    const cy = r.top + r.height/2;
+    const pt = e.touches ? e.touches[0] : e;
+    return Math.atan2(pt.clientY - cy, pt.clientX - cx) * 180 / Math.PI;
+  }
+
+  function onStart(e) {
+    e.preventDefault();
+    dragging = true;
+    moved = false;
+    accum = 0;
+    lastAngle = getAngle(e);
+    dial.classList.add('dragging');
+  }
+
+  function onMove(e) {
+    if (!dragging) return;
+    e.preventDefault();
+    const ang = getAngle(e);
+    let delta = ang - lastAngle;
+    // normalize to -180..180
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    if (Math.abs(delta) < 0.5) return;
+    lastAngle = ang;
+    rot = (rot + delta) % 360;
+    dial.style.transform = `rotate(${rot}deg) scale(0.97)`;
+    accum += delta;
+    moved = true;
+    // Clockwise = scroll down (next item), counter-clockwise = scroll up
+    while (accum >= STEP) {
+      accum -= STEP;
+      scrollDown();
+    }
+    while (accum <= -STEP) {
+      accum += STEP;
+      scrollUp();
+    }
+  }
+
+  function onEnd(e) {
+    if (!dragging) return;
+    dragging = false;
+    dial.classList.remove('dragging');
+    dial.style.transform = `rotate(${rot}deg)`;
+    // Tap (no meaningful spin) = press/select
+    if (!moved || Math.abs(accum) < 4) {
+      dialPress();
+    }
+    accum = 0;
+  }
+
+  dial.addEventListener('mousedown', onStart);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onEnd);
+  dial.addEventListener('touchstart', onStart, {passive:false});
+  dial.addEventListener('touchmove', onMove, {passive:false});
+  dial.addEventListener('touchend', onEnd);
+  dial.addEventListener('touchcancel', onEnd);
+
+  // Mouse wheel still works when hovering the dial
+  dial.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (e.deltaY < 0) scrollUp();
+    else scrollDown();
+    rot += e.deltaY < 0 ? -STEP : STEP;
+    dial.style.transform = `rotate(${rot}deg)`;
+  }, {passive:false});
+})();
+
+// Physical soft keys on the right of the facepack
+document.getElementById('physSofts').addEventListener('click', e => {
+  const btn = e.target.closest('.phys-soft');
+  if (!btn) return;
+  const idx = +btn.dataset.idx;
+  const acts = softActions();
+  if (acts[idx]) acts[idx]();
+});
+
+function toggleHelp(){document.getElementById('helpPanel').classList.toggle('open');}
+render();
+</script>
+</body>
+</html>
